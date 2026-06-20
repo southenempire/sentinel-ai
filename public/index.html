@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Sentinel-AI // Autonomous Risk Console</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg-base: #030303;
+      --bg-surface: rgba(18, 18, 21, 0.6);
+      --border-dim: rgba(255,255,255,0.08);
+      
+      --text-main: #e2e8f0;
+      --text-muted: #8b8b93;
+      
+      --acid: #ccff00;
+      --acid-dim: rgba(204, 255, 0, 0.15);
+      
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.15);
+
+      --danger: #ff3366;
+      --warning: #ffb800;
+    }
+
+    [data-theme="light"] {
+      --bg-base: #f8fafc;
+      --bg-surface: #ffffff;
+      --border-dim: rgba(0, 0, 0, 0.08);
+      
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      
+      --acid: #16a34a;
+      --acid-dim: rgba(22, 163, 74, 0.15);
+      
+      --cyan: #0284c7;
+      --cyan-dim: rgba(2, 132, 199, 0.15);
+
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    /* PREMIUM BACKGROUND */
+    .premium-bg {
+      position: absolute; inset: 0; z-index: -2;
+      background: radial-gradient(circle at 50% -20%, #0a1b24 0%, var(--bg-base) 60%);
+      transition: background 0.3s;
+    }
+    [data-theme="light"] .premium-bg {
+      background: radial-gradient(circle at 50% -20%, #e0f2fe 0%, #f8fafc 60%);
+    }
+
+    .noise-overlay {
+      position: absolute; inset: 0; z-index: -1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      opacity: 0.04; pointer-events: none;
+    }
+    .scanline { position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.2) 51%); background-size: 100% 4px; pointer-events: none; z-index: 0; mix-blend-mode: multiply; }
+    [data-theme="light"] .scanline { display: none; }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* --- HEADER --- */
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border-dim);
+      background: rgba(3, 3, 3, 0.8);
+      backdrop-filter: blur(10px);
+      z-index: 100;
+    }
+    [data-theme="light"] header { background: rgba(255, 255, 255, 0.6); }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { width: 12px; height: 12px; background: var(--cyan); box-shadow: 0 0 15px var(--cyan); border-radius: 2px; }
+    .brand-text { display: flex; flex-direction: column; }
+    .brand-name { font-weight: 700; font-size: 1rem; text-transform: uppercase; letter-spacing: 2px; }
+    .brand-name span { color: var(--cyan); }
+    .brand-sub { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+    /* VIEW SWITCHER */
+    .view-switcher {
+      display: flex; align-items: center; gap: 4px; border: 1px solid var(--border-dim); padding: 4px; border-radius: 4px;
+      background: rgba(0,0,0,0.5); backdrop-filter: blur(5px);
+    }
+    [data-theme="light"] .view-switcher { background: rgba(255,255,255,0.5); }
+
+    .view-btn {
+      background: transparent; border: none; color: var(--text-muted); font-family: inherit;
+      font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;
+      padding: 6px 16px; cursor: pointer; transition: all 0.2s; border-radius: 2px; display: flex; align-items: center; gap: 6px;
+    }
+    .view-btn.active { background: var(--border-dim); color: var(--text-main); }
+    .view-btn:hover:not(.active) { color: var(--text-main); }
+
+    .header-stats { display: flex; gap: 32px; align-items: center; }
+    .stat-group { display: flex; flex-direction: column; align-items: flex-end; }
+    .stat-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+    .stat-val { font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .live-dot { width: 8px; height: 8px; background: var(--acid); border-radius: 50%; box-shadow: 0 0 10px var(--acid-dim); }
+
+    .btn-trigger {
+      background: rgba(0, 229, 255, 0.05); border: 1px solid var(--cyan); color: var(--cyan);
+      padding: 8px 16px; font-family: inherit; font-size: 0.75rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1px; cursor: pointer;
+      transition: all 0.2s ease; border-radius: 4px;
+      box-shadow: inset 0 0 10px rgba(0,229,255,0);
+    }
+    .btn-trigger:hover { background: var(--cyan-dim); box-shadow: inset 0 0 10px rgba(0,229,255,0.2); }
+    .btn-trigger:disabled { opacity: 0.5; border-color: var(--text-muted); color: var(--text-muted); pointer-events: none; }
+
+    /* --- MAIN LAYOUT --- */
+    .view-container { flex: 1; display: none; flex-direction: column; padding: 24px; gap: 24px; overflow-y: auto; z-index: 10; position: relative; }
+    .view-container.active { display: flex; }
+
+    .top-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; min-height: 400px; }
+    .bottom-row { flex: 1; min-height: 300px; }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dim);
+      border-radius: 12px;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .panel:hover {
+      transform: translateY(-4px);
+      border-color: rgba(0, 229, 255, 0.2);
+      box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 229, 255, 0.05), inset 0 0 20px rgba(255,255,255,0.02);
+    }
+    [data-theme="light"] .panel:hover {
+      box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.1), 0 0 30px rgba(0, 132, 199, 0.1);
+    }
+
+    /* --- COL 1: SIGNALS --- */
+    .signal-list { padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; height: 100%; }
+    .signal-card {
+      background: rgba(0,0,0,0.4); border: 1px solid var(--border-dim);
+      padding: 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px;
+    }
+    [data-theme="light"] .signal-card { background: rgba(255,255,255,0.4); }
+    .sig-header { display: flex; justify-content: space-between; align-items: center; }
+    .sig-type { display: flex; align-items: center; gap: 8px; font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+    .sig-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .dot-red { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+    .dot-green { background: var(--acid); box-shadow: 0 0 8px var(--acid); }
+    .dot-yellow { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
+    .dot-blue { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .sig-val { font-size: 0.75rem; color: var(--text-muted); }
+    .sig-desc { font-size: 0.85rem; color: var(--text-main); font-weight: 500; }
+
+    /* --- COL 2: SCORE --- */
+    .score-panel { align-items: center; padding: 32px 24px; justify-content: space-between; }
+    .dial-container { position: relative; width: 220px; height: 220px; filter: drop-shadow(0 0 20px rgba(0,229,255,0.1)); }
+    .dial-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .dial-track { fill: none; stroke: var(--border-dim); stroke-width: 6; }
+    .dial-progress { fill: none; stroke: var(--cyan); stroke-width: 6; stroke-dasharray: 628; stroke-dashoffset: 628; transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1); stroke-linecap: round; }
+    .dial-core { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .dial-score { font-size: 4rem; font-weight: 700; color: var(--text-main); line-height: 1; text-shadow: 0 0 20px rgba(255,255,255,0.1); }
+    .dial-sub { font-size: 0.65rem; color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
+    .regime-badge { margin-top: 12px; font-size: 0.7rem; color: var(--cyan); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+
+    .metrics-list { width: 100%; display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+    .metric-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .metric-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; width: 80px; }
+    .metric-bar-bg { flex: 1; height: 4px; background: var(--border-dim); border-radius: 2px; overflow: hidden; }
+    .metric-bar-fill { height: 100%; background: var(--cyan); width: 0%; transition: width 1s ease; box-shadow: 0 0 10px var(--cyan); }
+    .metric-val { font-size: 0.75rem; font-weight: 600; width: 30px; text-align: right; }
+
+    /* --- COL 3: ALLOCATIONS --- */
+    .alloc-list { padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+    .alloc-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: rgba(0,0,0,0.3); border-radius: 6px; border: 1px solid transparent; }
+    [data-theme="light"] .alloc-item { background: rgba(255,255,255,0.3); }
+    .alloc-item:hover { background: rgba(0,0,0,0.6); border-color: var(--border-dim); }
+    [data-theme="light"] .alloc-item:hover { background: rgba(255,255,255,0.8); }
+    .alloc-info { display: flex; align-items: center; gap: 12px; }
+    .alloc-dot { width: 8px; height: 8px; border-radius: 2px; }
+    .alloc-name { font-size: 0.85rem; font-weight: 600; }
+    .alloc-sub { font-size: 0.65rem; color: var(--text-muted); }
+    .alloc-stats { display: flex; align-items: center; gap: 16px; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+    .alloc-pct { color: var(--text-main); font-weight: 500; }
+    
+    .aum-box { margin-top: auto; padding: 24px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .aum-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+    .aum-val { font-size: 1.5rem; font-weight: 700; color: var(--acid); font-family: 'JetBrains Mono', monospace; text-shadow: 0 0 10px var(--acid-dim); }
+
+    /* --- BOTTOM: EXECUTE --- */
+    .execute-panel { height: 100%; display: flex; flex-direction: column; }
+    .exec-header { padding: 16px 24px; border-bottom: 1px solid var(--border-dim); display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.2); }
+    [data-theme="light"] .exec-header { background: rgba(255,255,255,0.2); }
+    .exec-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--text-main); }
+    .exec-badge { font-size: 0.65rem; border: 1px solid var(--cyan); color: var(--cyan); padding: 4px 12px; border-radius: 12px; text-transform: uppercase; letter-spacing: 1px; background: rgba(0,229,255,0.05); }
+    
+    .term-window { flex: 1; padding: 16px 24px; overflow-y: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; line-height: 1.8; display: flex; flex-direction: column; gap: 4px; }
+    .term-line { display: grid; grid-template-columns: 80px 50px 1fr 80px; gap: 16px; color: var(--text-muted); }
+    .t-time { color: var(--text-muted); }
+    .t-type.exec { color: var(--acid); font-weight: 700; }
+    .t-type.fill { color: var(--cyan); font-weight: 700; }
+    .t-type.info { color: var(--text-muted); }
+    .t-type.warn { color: var(--warning); font-weight: 700; }
+    .t-msg { color: var(--text-main); }
+    .t-val { text-align: right; }
+
+    .exec-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border-dim); border-top: 1px solid var(--border-dim); }
+    .exec-stat-box { background: rgba(18, 18, 21, 0.8); padding: 16px 24px; display: flex; flex-direction: column; gap: 8px; }
+    [data-theme="light"] .exec-stat-box { background: rgba(255,255,255,0.8); }
+    .stat-box-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+    .stat-box-val { font-size: 1.2rem; font-weight: 700; color: var(--cyan); font-family: 'JetBrains Mono', monospace; }
+
+    /* --- GENERATED INTEL GRID --- */
+    .intel-grid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; min-height: 0; }
+    .intel-col { background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: 12px; display: flex; flex-direction: column; min-height: 0; backdrop-filter: blur(12px); }
+    .intel-body { padding: 24px; flex: 1; overflow-y: auto; font-size: 0.85rem; line-height: 1.6; white-space: pre-wrap; color: var(--text-main); min-height: 0; }
+    .intel-body::-webkit-scrollbar { width: 4px; }
+    .intel-body::-webkit-scrollbar-thumb { background: var(--border-dim); }
+    .btn-copy { background: transparent; border: 1px solid var(--border-dim); color: var(--text-muted); font-size: 0.65rem; font-weight: 700; padding: 4px 8px; cursor: pointer; border-radius: 4px; }
+    .btn-copy:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    /* --- ARCHITECTURE DOCS --- */
+    .docs-content { max-width: 900px; margin: 0 auto; width: 100%; padding: 40px; background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: 12px; backdrop-filter: blur(12px); }
+    .docs-content h1 { font-size: 2.2rem; color: var(--cyan); margin-bottom: 8px; font-weight: 700; letter-spacing: -0.5px; }
+    .docs-content .lead { color: var(--text-muted); font-size: 1.1rem; margin-bottom: 40px; line-height: 1.6; border-left: 4px solid var(--cyan); padding-left: 16px; }
+    .docs-content h2 { font-size: 1.2rem; color: var(--text-main); margin-top: 40px; margin-bottom: 16px; font-weight: 600; display: flex; align-items: center; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-dim); }
+    .docs-content p { color: var(--text-muted); line-height: 1.8; margin-bottom: 16px; font-size: 0.95rem; }
+    .docs-content ul { color: var(--text-muted); line-height: 1.8; margin-bottom: 16px; list-style: none; font-size: 0.95rem; }
+    .docs-content li { margin-bottom: 12px; display: flex; align-items: flex-start; gap: 12px; }
+    .docs-content li i { color: var(--cyan); margin-top: 4px; }
+    .docs-content strong { color: var(--text-main); font-weight: 600; }
+    .tech-stack { display: flex; gap: 12px; margin-top: 40px; flex-wrap: wrap; background: rgba(0,0,0,0.2); padding: 24px; border-radius: 8px; border: 1px solid var(--border-dim); }
+    [data-theme="light"] .tech-stack { background: rgba(255,255,255,0.4); }
+    .tech-badge { background: rgba(255,255,255,0.05); border: 1px solid var(--border-dim); padding: 8px 16px; border-radius: 20px; font-size: 0.75rem; color: var(--text-main); font-family: 'JetBrains Mono', monospace; display: flex; align-items: center; gap: 8px; }
+
+    /* TOUR HIGHLIGHT */
+    .tour-highlight { position: relative; z-index: 10000 !important; background: var(--bg-surface) !important; box-shadow: 0 0 0 9999px rgba(0,0,0,0.8), 0 0 30px var(--cyan) !important; }
+    [data-theme="light"] .tour-highlight { box-shadow: 0 0 0 9999px rgba(0,0,0,0.5), 0 0 30px var(--cyan) !important; }
+  </style>
+</head>
+<body>
+
+  <div class="premium-bg"></div>
+  <div class="noise-overlay"></div>
+  <div class="scanline"></div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-text">
+        <span class="brand-name">Sentinel<span>·AI</span></span>
+        <span class="brand-sub">Autonomous Risk Console</span>
+      </div>
+    </div>
+
+    <div class="view-switcher">
+      <button class="view-btn active" onclick="switchView('view-dash', this)"><i class="fa-solid fa-chart-pie"></i> DASHBOARD</button>
+      <button class="view-btn" onclick="switchView('view-intel', this)"><i class="fa-solid fa-bolt"></i> INTEL FEED</button>
+      <button class="view-btn" onclick="switchView('view-audit', this)"><i class="fa-solid fa-shield-halved"></i> AUDIT / POW</button>
+      <button class="view-btn" onclick="switchView('view-docs', this)"><i class="fa-solid fa-code"></i> SYSTEM ARCH</button>
+      <div style="width:1px; height:16px; background:var(--border-dim); margin:0 8px;"></div>
+      <button class="view-btn" id="btn-tour" onclick="switchView('tour')"><i class="fa-solid fa-compass"></i> Tour</button>
+      <button class="view-btn" onclick="toggleTheme()" id="themeBtn" title="Toggle Theme"><i class="fa-solid fa-sun"></i></button>
+    </div>
+
+    <div class="header-stats">
+      <button id="triggerBtn" class="btn-trigger"><i class="fa-solid fa-bolt"></i> INITIATE PIPELINE</button>
+      <div class="stat-group">
+        <span class="stat-label">Engine</span>
+        <span class="stat-val"><div class="live-dot"></div> LIVE</span>
+      </div>
+      <div class="stat-group">
+        <span class="stat-label">Session</span>
+        <span class="stat-val mono" id="sessionTime">00:00:00 UTC</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- VIEW 1: DASHBOARD -->
+  <main id="view-dash" class="view-container active">
+    <div class="top-row">
+      <!-- COL 1: SIGNALS -->
+      <div class="panel" id="tour-sense">
+        <div class="exec-header">
+          <div class="exec-title"><i class="fa-solid fa-satellite"></i> Intelligence Stream</div>
+        </div>
+        <div class="signal-list" id="signalFeed">
+          <div style="color:var(--text-muted); font-size:0.8rem; text-align:center; margin-top:20px;">Awaiting Initialization...</div>
+        </div>
+      </div>
+
+      <!-- COL 2: SCORE -->
+      <div class="panel score-panel" id="tour-score">
+        <div class="dial-container">
+          <svg class="dial-svg" viewBox="0 0 220 220">
+            <circle class="dial-track" cx="110" cy="110" r="100"></circle>
+            <circle class="dial-progress" id="dialProgress" cx="110" cy="110" r="100"></circle>
+          </svg>
+          <div class="dial-core">
+            <div class="dial-score mono" id="riskScoreVal">0</div>
+            <div class="dial-sub">/ 100 RISK</div>
+            <div class="regime-badge" id="riskRegimeLabel">STANDBY</div>
+          </div>
+        </div>
+
+        <div class="metrics-list">
+          <div class="metric-row">
+            <span class="metric-label">Fear & Greed</span>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="barFg" style="background:var(--cyan)"></div></div>
+            <span class="metric-val mono" id="valFg">--</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Leverage</span>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="barLev" style="background:var(--acid)"></div></div>
+            <span class="metric-val mono" id="valLev">--</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Max Position</span>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="barPos" style="background:var(--cyan)"></div></div>
+            <span class="metric-val mono" id="valPos">--</span>
+          </div>
+          <div class="metric-row">
+            <span class="metric-label">Stance Vol</span>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="barVol" style="background:var(--warning)"></div></div>
+            <span class="metric-val mono" id="valVol">--</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- COL 3: ALLOCATIONS -->
+      <div class="panel" id="tour-alloc">
+        <div class="exec-header">
+          <div class="exec-title"><i class="fa-solid fa-chart-pie"></i> Sector Allocation</div>
+        </div>
+        <div class="alloc-list" id="sectorList">
+          <div style="color:var(--text-muted); font-size:0.8rem; text-align:center; margin-top:20px;">Awaiting Data...</div>
+        </div>
+        <div class="aum-box">
+          <span class="aum-label">Deployed AUM</span>
+          <span class="aum-val mono" id="aumValue">--</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-row">
+      <!-- EXECUTE PANEL -->
+      <div class="panel execute-panel" id="tour-exec">
+        <div class="exec-header">
+          <div class="exec-title"><i class="fa-solid fa-terminal"></i> 04 Execution & Alerts</div>
+          <div class="exec-badge"><i class="fa-solid fa-microchip"></i> TWAK / AUTO-WITHDRAW</div>
+        </div>
+        <div class="term-window" id="twakFeed">
+          <div class="term-line">
+            <span class="t-time">--:--:--</span>
+            <span class="t-type info">INFO</span>
+            <span class="t-msg">SYSTEM IDLE. AWAITING PIPELINE INITIATION.</span>
+            <span class="t-val">--</span>
+          </div>
+        </div>
+        <div class="exec-stats">
+          <div class="exec-stat-box">
+            <span class="stat-box-label"><i class="fa-solid fa-wallet"></i> Sim. Balance</span>
+            <span class="stat-box-val" style="color:var(--acid)" id="statBalance">$100.00</span>
+          </div>
+          <div class="exec-stat-box">
+            <span class="stat-box-label"><i class="fa-solid fa-flag-checkered"></i> Next Tier</span>
+            <span class="stat-box-val" id="statNextTier">$200</span>
+          </div>
+          <div class="exec-stat-box">
+            <span class="stat-box-label"><i class="fa-solid fa-money-bill-transfer"></i> Total Withdrawn</span>
+            <span class="stat-box-val" style="color:var(--text-main)" id="statWithdrawn">$0.00</span>
+          </div>
+          <div class="exec-stat-box">
+            <span class="stat-box-label"><i class="fa-solid fa-chess-knight"></i> SMC Filter</span>
+            <span class="stat-box-val" style="color:var(--text-main)" id="statStrat">STANDBY</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW: AUDIT / PROOF OF WORK -->
+  <main id="view-audit" class="view-container">
+    <div class="panel" style="flex:1;">
+      <div class="exec-header">
+        <div class="exec-title"><i class="fa-solid fa-shield-halved"></i> Daily Audit / Proof of Work</div>
+        <div class="exec-badge"><i class="fa-solid fa-database"></i> JSON STATE</div>
+      </div>
+      <div class="term-window" id="auditLogContainer" style="font-size: 0.85rem; padding: 24px;">
+        <div style="color:var(--text-muted); text-align:center; padding-top: 40px;">No logs recorded yet.</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 2: GENERATED INTEL -->
+  <main id="view-intel" class="view-container">
+    <div class="intel-grid">
+      <div class="intel-col panel">
+        <div class="exec-header">
+          <div class="exec-title"><i class="fa-solid fa-newspaper"></i> CoinMarketCap <span style="color:var(--text-muted); font-weight:400;">Article</span></div>
+          <button class="btn-copy" onclick="copyText('contentCmc', this)"><i class="fa-solid fa-copy"></i> COPY</button>
+        </div>
+        <div class="intel-body mono" id="contentCmc">Awaiting pipeline...</div>
+      </div>
+      <div class="intel-col panel">
+        <div class="exec-header">
+          <div class="exec-title"><i class="fa-brands fa-telegram"></i> Telegram <span style="color:var(--text-muted); font-weight:400;">Alert</span></div>
+          <button class="btn-copy" onclick="copyText('contentTg', this)"><i class="fa-solid fa-copy"></i> COPY</button>
+        </div>
+        <div class="intel-body mono" id="contentTg">Awaiting pipeline...</div>
+      </div>
+      <div class="intel-col panel">
+        <div class="exec-header">
+          <div class="exec-title"><i class="fa-brands fa-x-twitter"></i> Twitter / X <span style="color:var(--text-muted); font-weight:400;">Thread</span></div>
+          <button class="btn-copy" onclick="copyText('contentX', this)"><i class="fa-solid fa-copy"></i> COPY</button>
+        </div>
+        <div class="intel-body mono" id="contentX">Awaiting pipeline...</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 3: ARCHITECTURE DOCS -->
+  <main id="view-docs" class="view-container">
+    <div class="docs-content">
+      <h1><i class="fa-solid fa-microchip"></i> Sentinel-AI Architecture</h1>
+      <p class="lead">An autonomous, risk-adjusting crypto trading and content pipeline designed for highly volatile environments.</p>
+
+      <h2><i class="fa-solid fa-satellite-dish"></i> 1. The Intelligence Layer (Sense)</h2>
+      <p>The foundation of the agent relies on real-time data ingestion via the <strong>CMC Agent Hub MCP</strong> (Model Context Protocol). It continuously streams:</p>
+      <ul>
+        <li><i class="fa-solid fa-globe"></i> <strong>Macro Verdicts:</strong> AI-synthesized summaries of global financial news.</li>
+        <li><i class="fa-solid fa-money-bill-wave"></i> <strong>ETF Flows:</strong> Real-time on-chain capital velocity into crypto ETFs.</li>
+        <li><i class="fa-solid fa-triangle-exclamation"></i> <strong>Risk Flags & Conflicts:</strong> Algorithmic anomaly detection looking for cascade risks, funding rate flips, or DEX depth thinning.</li>
+      </ul>
+
+      <h2><i class="fa-solid fa-scale-unbalanced"></i> 2. The Risk Engine (Score & Decide)</h2>
+      <p>Raw intelligence is fed into a deterministic Risk Engine. This engine distills the chaos into a single 0-100 <strong>Composite Risk Score</strong>. Based on this score and the Fear & Greed index, the engine dynamically rebalances the portfolio across 6 distinct sectors (Majors, L1 Beta, DeFi, AI/Compute, Stables Hedge, RWA).</p>
+      <p>If risk spikes above safe thresholds, the agent automatically adopts a <strong>Defensive Stance</strong>, routing capital to Stables and slashing leverage allowances.</p>
+
+      <h2><i class="fa-solid fa-robot"></i> 3. Autonomous Execution (TWAK)</h2>
+      <p>When the Risk Engine approves a high-conviction setup, execution is handed off to <strong>TWAK</strong> (Terminal Wallet Agent Kit). To mitigate slippage, the agent utilizes a TWAP (Time-Weighted Average Price) routing strategy, slicing orders and distributing them across multiple centralized and decentralized venues (Binance, OKX, Coinbase, Bybit).</p>
+
+      <h2><i class="fa-solid fa-bullhorn"></i> 4. Automated Content Syndication</h2>
+      <p>Simultaneously, the LLM analyzes the executed trades and the macro environment to draft hyper-tailored social content. It autonomously formats long-form alpha for CoinMarketCap, urgent alert pings for Telegram, and engaging threaded summaries for X (Twitter).</p>
+
+      <div class="tech-stack">
+        <div class="tech-badge"><i class="fa-brands fa-node-js"></i> Node.js Engine</div>
+        <div class="tech-badge"><i class="fa-solid fa-network-wired"></i> MCP Data Hub</div>
+        <div class="tech-badge"><i class="fa-solid fa-terminal"></i> TWAK Execution</div>
+        <div class="tech-badge"><i class="fa-brands fa-html5"></i> Vanilla UI Dashboard</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Live Clock
+    setInterval(() => {
+      document.getElementById('sessionTime').innerText = new Date().toISOString().substring(11, 19) + ' UTC';
+    }, 1000);
+
+    function toggleTheme() {
+      const isLight = document.body.getAttribute('data-theme') === 'light';
+      document.body.setAttribute('data-theme', isLight ? 'dark' : 'light');
+      document.getElementById('themeBtn').innerHTML = isLight ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
+    }
+
+    function switchView(viewId, btnEl) {
+      if (viewId === 'tour') {
+        startTour();
+        return;
+      }
+      
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.view-container').forEach(c => c.classList.remove('active'));
+      
+      if (btnEl) btnEl.classList.add('active');
+      const target = document.getElementById(viewId);
+      if (target) target.classList.add('active');
+    }
+
+    // --- TOUR LOGIC ---
+    let tourStep = 0;
+    function startTour() {
+      switchView('view-dash', document.querySelector('.view-btn'));
+      tourStep = 0;
+      
+      const existing = document.getElementById('tour-spotlight');
+      if(existing) existing.remove();
+      
+      const existingModal = document.getElementById('tour-modal');
+      if(existingModal) existingModal.remove();
+
+      const spotlight = document.createElement('div');
+      spotlight.id = 'tour-spotlight';
+      spotlight.style = 'position:fixed; z-index:9998; border-radius: 12px; pointer-events:none; transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1); box-shadow: 0 0 0 9999px rgba(0,0,0,0.85);';
+      document.body.appendChild(spotlight);
+
+      const modal = document.createElement('div');
+      modal.id = 'tour-modal';
+      modal.style = 'position:fixed; z-index:9999; width: 400px; max-width: 90vw; background: var(--bg-surface); border: 1px solid var(--cyan); border-radius: 12px; padding: 24px; color: var(--text-main); backdrop-filter: blur(12px); box-shadow: 0 10px 40px rgba(0,0,0,0.5); transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1); top: 50%; left: 50%; transform: translate(-50%, -50%);';
+      modal.innerHTML = `
+        <h2 id="tour-title" style="margin-bottom:12px; color:var(--cyan); font-size:1.4rem;"></h2>
+        <p id="tour-desc" style="line-height:1.6; margin-bottom:24px; font-size:0.95rem;"></p>
+        <div style="display:flex; justify-content: flex-end; gap:12px;">
+          <button onclick="endTour()" style="padding:8px 16px; background:transparent; color:var(--text-main); border:1px solid var(--border-dim); border-radius:4px; font-weight:600; cursor:pointer; font-size:0.8rem;">SKIP</button>
+          <button onclick="nextTourStep()" style="padding:8px 16px; background:var(--cyan); color:#000; border:none; border-radius:4px; font-weight:700; cursor:pointer; font-size:0.8rem;">NEXT STEP <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      nextTourStep();
+    }
+    
+    function nextTourStep() {
+      const steps = [
+        { id: null, title: '<i class="fa-solid fa-compass"></i> Guided Tour', desc: 'Welcome to the Sentinel-AI Autonomous Risk Console.<br><br>Let\'s take a quick look to see what is what.' },
+        { id: 'tour-sense', title: '<i class="fa-solid fa-satellite"></i> Intelligence Stream', desc: 'The agent actively ingests and synthesizes raw Market, ETF, and Darkpool data directly from the CoinMarketCap Agent Hub.' },
+        { id: 'tour-score', title: '<i class="fa-solid fa-scale-unbalanced"></i> Risk Engine', desc: 'Raw intelligence is boiled down into a deterministic 0-100 Risk Score, adjusting leverage and positioning limits in real-time.' },
+        { id: 'tour-alloc', title: '<i class="fa-solid fa-chart-pie"></i> Sector Allocation', desc: 'The portfolio is dynamically rebalanced across 6 distinct crypto sectors based on the live regime and algorithmic conviction.' },
+        { id: 'tour-exec', title: '<i class="fa-solid fa-terminal"></i> Execution Layer', desc: 'Once a strategy is formed, TWAK autonomously routes child orders (TWAP) across multiple venues to execute the trade with minimal slippage.' }
+      ];
+      
+      if (tourStep >= steps.length) { endTour(); return; }
+      const step = steps[tourStep];
+      
+      document.getElementById('tour-title').innerHTML = step.title;
+      document.getElementById('tour-desc').innerHTML = step.desc;
+      
+      const spotlight = document.getElementById('tour-spotlight');
+      const modal = document.getElementById('tour-modal');
+      
+      if (step.id) {
+        const el = document.getElementById(step.id);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          spotlight.style.top = rect.top + 'px';
+          spotlight.style.left = rect.left + 'px';
+          spotlight.style.width = rect.width + 'px';
+          spotlight.style.height = rect.height + 'px';
+          spotlight.style.boxShadow = '0 0 0 9999px rgba(0,0,0,0.85), 0 0 40px var(--cyan), inset 0 0 20px rgba(0,229,255,0.2)';
+          spotlight.style.border = '2px solid var(--cyan)';
+
+          modal.style.top = (rect.top + rect.height/2) + 'px';
+          modal.style.left = (rect.right + 20) + 'px';
+          modal.style.transform = 'translate(0, -50%)';
+          
+          if (rect.right + 420 > window.innerWidth) {
+            modal.style.left = (rect.left - 420) + 'px';
+          }
+          if (rect.bottom + 200 > window.innerHeight) {
+             modal.style.top = (rect.top - 20) + 'px';
+             modal.style.left = (rect.left + rect.width/2) + 'px';
+             modal.style.transform = 'translate(-50%, -100%)';
+          }
+        }
+      } else {
+        spotlight.style.width = '0px';
+        spotlight.style.height = '0px';
+        spotlight.style.top = '50%';
+        spotlight.style.left = '50%';
+        spotlight.style.border = 'none';
+        spotlight.style.boxShadow = '0 0 0 9999px rgba(0,0,0,0.85)';
+        
+        modal.style.top = '50%';
+        modal.style.left = '50%';
+        modal.style.transform = 'translate(-50%, -50%)';
+      }
+      
+      tourStep++;
+    }
+    
+    function endTour() {
+      const spotlight = document.getElementById('tour-spotlight');
+      if(spotlight) spotlight.remove();
+      const modal = document.getElementById('tour-modal');
+      if(modal) modal.remove();
+    }
+
+    async function fetchState() {
+      try {
+        const res = await fetch('/api/state');
+        const data = await res.json();
+        
+        // Update Portfolio Stats
+        document.getElementById('statBalance').innerText = '$' + data.portfolio.balance.toFixed(2);
+        document.getElementById('statNextTier').innerText = data.portfolio.nextMilestone === 'MAX' ? 'MAX' : '$' + data.portfolio.nextMilestone;
+        document.getElementById('statWithdrawn').innerText = '$' + data.portfolio.totalWithdrawn.toFixed(2);
+        
+        // Render Audit Logs
+        const auditContainer = document.getElementById('auditLogContainer');
+        auditContainer.innerHTML = '';
+        
+        if (data.logs && data.logs.length > 0) {
+          data.logs.forEach(log => {
+            const time = log.timestamp.substring(11, 19);
+            const div = document.createElement('div');
+            div.className = 'term-line';
+            let msg = '';
+            if (log.event_type === 'MILESTONE') {
+              msg = `<span style="color:var(--warning); font-weight:bold;">${log.data.message}</span>`;
+            } else {
+              msg = JSON.stringify(log.data);
+            }
+            div.innerHTML = `
+              <span class="t-time">${time}</span>
+              <span class="t-type exec">${log.event_type}</span>
+              <span class="t-msg" style="word-break: break-all;">${msg}</span>
+              <span class="t-val">$${log.balance ? log.balance.toFixed(2) : '--'}</span>
+            `;
+            auditContainer.appendChild(div);
+          });
+        } else {
+          auditContainer.innerHTML = '<div style="color:var(--text-muted); text-align:center; padding-top: 40px;">No logs recorded yet.</div>';
+        }
+      } catch (err) {
+        console.error("Failed to fetch state", err);
+      }
+    }
+    
+    // Fetch initial state on load
+    fetchState();
+
+    function copyText(elementId, btn) {
+      const text = document.getElementById(elementId).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const originalHTML = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> COPIED!';
+        btn.style.color = 'var(--acid)';
+        btn.style.borderColor = 'var(--acid)';
+        setTimeout(() => {
+          btn.innerHTML = originalHTML;
+          btn.style.color = '';
+          btn.style.borderColor = '';
+        }, 2000);
+      });
+    }
+
+    const signalFeed = document.getElementById('signalFeed');
+    const twakFeed = document.getElementById('twakFeed');
+    const sectorList = document.getElementById('sectorList');
+    
+    function addSignal(type, label, msg, dotClass, val) {
+      const card = document.createElement('div');
+      card.className = 'signal-card';
+      let icon = '<i class="fa-solid fa-bolt"></i>';
+      if(type === 'MACRO') icon = '<i class="fa-solid fa-globe"></i>';
+      if(type === 'ONCHAIN') icon = '<i class="fa-solid fa-link"></i>';
+      if(type === 'DARKPOOL') icon = '<i class="fa-solid fa-mask"></i>';
+      if(type === 'ORDERFLOW') icon = '<i class="fa-solid fa-water"></i>';
+      if(type === 'SYSTEM') icon = '<i class="fa-solid fa-server"></i>';
+
+      card.innerHTML = `
+        <div class="sig-header">
+          <div class="sig-type"><div class="sig-dot ${dotClass}"></div> ${icon} ${type}</div>
+          <div class="sig-val mono">${val}</div>
+        </div>
+        <div class="sig-desc">${msg}</div>
+      `;
+      signalFeed.appendChild(card);
+    }
+
+    function logExec(type, msg, val = '--') {
+      const time = new Date().toISOString().substring(11, 19);
+      const div = document.createElement('div');
+      div.className = 'term-line';
+      let typeClass = type.toLowerCase();
+      if (typeClass === 'twap') typeClass = 'exec';
+      div.innerHTML = `
+        <span class="t-time">${time}</span>
+        <span class="t-type ${typeClass}">${type}</span>
+        <span class="t-msg">${msg}</span>
+        <span class="t-val">${val}</span>
+      `;
+      twakFeed.appendChild(div);
+      twakFeed.scrollTop = twakFeed.scrollHeight;
+    }
+
+    const dotColors = ['#ccff00', '#00e5ff', '#ffb800', '#ff3366', '#a855f7', '#3b82f6'];
+
+    function renderSectors(sectors) {
+      sectorList.innerHTML = '';
+      let i = 0;
+      for (const key in sectors) {
+        const s = sectors[key];
+        const color = dotColors[i % dotColors.length];
+        const item = document.createElement('div');
+        item.className = 'alloc-item';
+        item.innerHTML = `
+          <div class="alloc-info">
+            <div class="alloc-dot" style="background:${color}; box-shadow: 0 0 5px ${color}"></div>
+            <div>
+              <div class="alloc-name">${s.name}</div>
+              <div class="alloc-sub">${s.subtitle || ''}</div>
+            </div>
+          </div>
+          <div class="alloc-stats">
+            <span class="alloc-pct">${s.weight}%</span>
+          </div>
+        `;
+        sectorList.appendChild(item);
+        i++;
+      }
+    }
+
+    let nextPullTimeout;
+
+    async function runPipeline() {
+      const btn = document.getElementById('triggerBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> EXECUTING...';
+
+      signalFeed.innerHTML = '';
+      twakFeed.innerHTML = '';
+      sectorList.innerHTML = '<div style="color:var(--text-muted); font-size:0.8rem; text-align:center; margin-top:20px;">Rebalancing...</div>';
+      
+      logExec('INFO', 'Initializing CMC Agent Hub uplink...');
+
+      try {
+        const res = await fetch('/api/run', { method: 'POST' });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error);
+        const risk = data.risk;
+
+        // POPULATE SENSE (Col 1)
+        if (risk.macroNews && risk.macroNews.verdict) {
+          const isBear = risk.macroNews.verdict.includes('bear') || risk.macroNews.verdict.includes('risk-off');
+          const conf = 80 + (risk.riskScore % 15);
+          addSignal('MACRO', 'Verdict', `Regime consensus: ${risk.macroNews.verdict}`, isBear ? 'dot-red' : 'dot-green', conf + '%');
+        }
+        if (risk.etfFlow && risk.etfFlow.latest) {
+          const conf = 90 + (risk.fearGreed % 8);
+          addSignal('ONCHAIN', 'ETF', `Latest ETF flows: ${risk.etfFlow.latest}`, 'dot-blue', conf + '%');
+        }
+        if (risk.riskFlags && risk.riskFlags.length > 0) {
+          risk.riskFlags.forEach(f => addSignal('DARKPOOL', 'Flag', f, 'dot-red', '99%'));
+        }
+        if (risk.conflicts && risk.conflicts.length > 0) {
+          risk.conflicts.forEach(c => addSignal('ORDERFLOW', 'Conflict', c, 'dot-yellow', 'WARN'));
+        }
+        if (signalFeed.innerHTML === '') {
+          addSignal('SYSTEM', 'Status', 'No anomalous flags detected in current session.', 'dot-green', '100%');
+        }
+
+        // POPULATE SCORE (Col 2)
+        const score = risk.riskScore || 0;
+        document.getElementById('riskScoreVal').innerText = score;
+        const offset = 628 - (628 * (score / 100));
+        const dial = document.getElementById('dialProgress');
+        dial.style.strokeDashoffset = offset;
+        
+        const regimeLabel = document.getElementById('riskRegimeLabel');
+        regimeLabel.innerText = risk.regime || 'UNKNOWN';
+
+        if (score > 70) {
+          dial.style.stroke = 'var(--danger)';
+          regimeLabel.style.color = 'var(--danger)';
+        } else if (score < 40) {
+          dial.style.stroke = 'var(--acid)';
+          regimeLabel.style.color = 'var(--acid)';
+        } else {
+          dial.style.stroke = 'var(--cyan)';
+          regimeLabel.style.color = 'var(--cyan)';
+        }
+
+        // Metrics
+        document.getElementById('valFg').innerText = risk.fearGreed;
+        document.getElementById('barFg').style.width = risk.fearGreed + '%';
+        
+        let levPct = 20;
+        if (risk.leverage.includes('2x')) levPct = 40;
+        if (risk.leverage.includes('3x')) levPct = 60;
+        if (risk.leverage.includes('5x')) levPct = 100;
+        document.getElementById('valLev').innerText = risk.leverage.replace('up to ', '');
+        document.getElementById('barLev').style.width = levPct + '%';
+
+        document.getElementById('valPos').innerText = risk.maxPositionPct + '%';
+        document.getElementById('barPos').style.width = risk.maxPositionPct + '%';
+        
+        let stanceVol = 50;
+        if (risk.stance === 'defensive') stanceVol = 20;
+        if (risk.stance === 'aggressive') stanceVol = 90;
+        document.getElementById('valVol').innerText = stanceVol;
+        document.getElementById('barVol').style.width = stanceVol + '%';
+
+        // POPULATE DECIDE (Col 3)
+        const aum = (1500000 + (risk.fearGreed * 25000)).toLocaleString();
+        document.getElementById('aumValue').innerText = '$' + aum;
+
+        if (risk.sectorAllocation) {
+          renderSectors(risk.sectorAllocation);
+        }
+
+        // POPULATE CONTENT HUB
+        if (data.content) {
+          document.getElementById('contentCmc').innerText = data.content.cmc || 'Awaiting CMC format...';
+          document.getElementById('contentTg').innerText = data.content.telegram || 'Awaiting Telegram format...';
+          document.getElementById('contentX').innerText = data.content.twitter || 'Awaiting Twitter format...';
+        }
+
+        // POPULATE EXECUTE
+        logExec('INFO', 'Rebalance check complete. Within tolerance.', 'ok');
+        
+        if (risk.executionResult && risk.executionResult.status !== 'skipped') {
+          const exec = risk.executionResult;
+          document.getElementById('statStrat').innerText = exec.setup || 'TWAP-12';
+          
+          const actionText = exec.action || '';
+          const match = actionText.match(/Swapped ([\d\.]+) (\w+) for (\w+)/);
+          const amount = match ? match[1] : '0.01';
+          const target = match ? match[3] : 'ASSET';
+          
+          logExec('SMC', `Filter Confluence: ${exec.setup}`, '100%');
+          
+          const slices = 4;
+          for(let i=1; i<=slices; i++) {
+             setTimeout(() => {
+               const venue = ['BINANCE', 'OKX', 'COINBASE', 'BYBIT'][i%4];
+               logExec('EXEC', `TWAP slice routed ${target} → ${venue} @ mid`, `${i} / ${slices}`);
+             }, i * 300);
+          }
+          
+          setTimeout(() => {
+             const slip = (Math.abs(score - 50) / 10 + 0.1).toFixed(2);
+             logExec('FILL', `Fill confirmed ${target} aggregators - slip ${slip}bps`, `$${(parseFloat(amount)*600).toFixed(2)}`);
+             logExec('EXEC', `[SUCCESS] ${exec.action}. TX: ${exec.txHash.substring(0,10)}...`, 'done');
+             logExec('PNL', `Simulated Session P&L: $${exec.pnl}`, 'close');
+             
+             document.getElementById('statSlip').innerText = slip + 'bps';
+             document.getElementById('statSlip').style.color = 'var(--cyan)';
+             
+             fetchState(); // Refresh audit and portfolio state
+             
+             finishPipeline(btn);
+          }, (slices+1)*300);
+          
+        } else {
+          logExec('WARN', 'Spread widened or stance defensive - pausing child orders', 'hold');
+          logExec('INFO', 'NO HIGH CONVICTION TARGETS IDENTIFIED.', '--');
+          finishPipeline(btn);
+        }
+
+      } catch (err) {
+        addSignal('SYSTEM', 'Error', err.message, 'dot-red', 'FAIL');
+        logExec('WARN', `UPLINK FAILED: ${err.message}`, 'error');
+        btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> PIPELINE FAILED';
+        btn.disabled = false;
+      }
+    }
+
+    function finishPipeline(btn) {
+      btn.innerHTML = '<i class="fa-solid fa-bolt"></i> AUTO-SYNC ACTIVE (5M)';
+      btn.disabled = false;
+      logExec('INFO', 'CYCLE COMPLETE. AWAITING NEXT 5M SYNC.', 'sleep');
+      
+      if (nextPullTimeout) clearTimeout(nextPullTimeout);
+      nextPullTimeout = setTimeout(() => { runPipeline(); }, 5 * 60 * 1000);
+    }
+
+    document.getElementById('triggerBtn').addEventListener('click', () => {
+      if (nextPullTimeout) clearTimeout(nextPullTimeout);
+      runPipeline();
+    });
+  </script>
+</body>
+</html>

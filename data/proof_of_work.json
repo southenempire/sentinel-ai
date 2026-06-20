@@ -1,0 +1,210 @@
+[
+  {
+    "timestamp": "2026-06-20T15:45:09.047Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T15:49:42.554Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T15:50:51.049Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T16:04:36.932Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T16:09:51.121Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T16:24:46.676Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T16:32:16.115Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T16:39:19.380Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T16:45:45.930Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T16:53:03.403Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T16:59:05.480Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T17:05:48.128Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T17:06:20.929Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T17:12:38.353Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T17:19:06.007Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  },
+  {
+    "timestamp": "2026-06-20T17:19:26.479Z",
+    "event_type": "ANALYSIS",
+    "data": {
+      "riskScore": 50,
+      "regime": "NEUTRAL / RANGE",
+      "stance": "moderate"
+    },
+    "balance": 100,
+    "totalWithdrawn": 0,
+    "nextMilestone": 500,
+    "progressPct": "20.0"
+  }
+]

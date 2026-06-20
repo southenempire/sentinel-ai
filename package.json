@@ -1,0 +1,17 @@
+{
+  "name": "sentinel-ai",
+  "version": "1.0.0",
+  "description": "Autonomous risk-adjusting trading agent powered by CMC Agent Hub",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "agent": "node src/agent.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "dotenv": "^16.5.0",
+    "express": "^5.1.0"
+  }
+}
